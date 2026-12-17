@@ -329,7 +329,7 @@ html:root[data-skin="hell"] .title h1 span{background-image:linear-gradient(90de
 </style>
 <div class="wrap">
   <div class="osd">
-    <div class="rec"><span class="dot"></span> <span id="osdSlot">REC · раунд не йде</span></div>
+    <div class="rec"><span class="dot"></span> <span id="osdSlot">REC · гра не йде</span></div>
     <div id="osdSeason">Viatec Academy</div>
     <div class="mono" id="osdClock">--:--:--</div>
   </div>
@@ -606,7 +606,7 @@ function compute(gids){
 /* ================= header ================= */
 function tick(){const d=new Date(vnow());$('#osdClock').textContent=d.toLocaleDateString('uk-UA')+'  '+d.toLocaleTimeString('uk-UA');
   const live=seasonGames().filter(isLive);
-  $('#osdSlot').textContent=live.length?`REC · ${live[0].title} · ${hhmm(live[0].startedAt)}–${hhmm(live[0].endsAt)} · ще ${mmss((live[0].endsAt-vnow())/1000)}`:'раунд не йде';
+  $('#osdSlot').textContent=live.length?`REC · ${live[0].title} · ${hhmm(live[0].startedAt)}–${hhmm(live[0].endsAt)} · ще ${mmss((live[0].endsAt-vnow())/1000)}`:'гра не йде';
   $('.dot').style.visibility=live.length?'visible':'hidden';
   if(G.state==='play')gameTick();
   {const hg=$('#hudGame'),gg=G.gid&&S.games[G.gid];if(hg&&gg)hg.textContent=mmss(Math.max(0,(gg.endsAt-vnow())/1000));
@@ -664,7 +664,7 @@ function pickQ(){const g=S.games[G.gid];const all=qPool(g).filter(q=>q.cl===G.cl
   const done=new Set((myAns.games?.[G.gid]?.ev||[]).map(e=>e.q));
   let pool=all.filter(q=>!G.used.has(q.id)&&!done.has(q.id));if(!pool.length)pool=all.filter(q=>!done.has(q.id));if(!pool.length){all.forEach(q=>G.used.delete(q.id));pool=all}
   const q=pool[Math.floor(Math.random()*pool.length)];G.used.add(q.id);const order=q.o.map((_,i)=>i);if(q.o.length>2)order.sort(()=>Math.random()-.5);return Object.assign({},q,{order})}
-function startRound(){const g=S.games[G.gid];if(g&&g.superfinal)G.cl='h';if((myAns.games?.[G.gid]?.ev||[]).length>=gameLimit(g)){G.state='done';G.roundEv=[];renderGame();return}if(!isLive(g)){toast('Раунд уже завершився.');G.state='idle';renderGame();return}
+function startRound(){const g=S.games[G.gid];if(g&&g.superfinal)G.cl='h';if((myAns.games?.[G.gid]?.ev||[]).length>=gameLimit(g)){G.state='done';G.roundEv=[];renderGame();return}if(!isLive(g)){toast('Гра вже завершилася.');G.state='idle';renderGame();return}
   G.state='play';G.roundEv=[];G.roundEnd=Date.now()+Math.min(sc().round>0?sc().round*1000:Infinity,g.endsAt-vnow());nextQ();renderGame()}
 /* a shown question keeps its own clock: switching clusters or reloading never restarts it */
 const pendKey=()=>'hbpend_'+(G.gid||'')+'_'+(S.uid||'');
@@ -734,9 +734,9 @@ function renderGame(){
     G.state='idle';
     const next=games.filter(x=>x.status==='planned');const b=next[0]&&blockOf(next[0]);
     el.innerHTML=`<div class="grid g2"><div class="grid" style="align-content:start">${codeBox}
-      <div class="panel"><h2>${live.length?'Раунд іде':'Зараз раунд не йде'}</h2>
-      <p class="note">${live.length?'Щоб грати, введіть код своєї команди.':'Раунд відкривається лише на час слоту, який запускає організатор.'}</p>
-      ${next.length?`<div class="lines"><div><span class="mute">Наступний раунд</span><span>${esc(next[0].title)}</span></div><div><span class="mute">Дата</span><span>${esc(b?.game)||'ще не призначена'}</span></div>${next[0].time?`<div><span class="mute">Старт</span><b>${esc(next[0].time)} за Києвом</b></div>`:''}</div>`:''}
+      <div class="panel"><h2>${live.length?'Гра йде':'Зараз гра не йде'}</h2>
+      <p class="note">${live.length?'Щоб грати, введіть код своєї команди.':'Гра відкривається лише на час слоту, який запускає організатор.'}</p>
+      ${next.length?`<div class="lines"><div><span class="mute">Наступна гра</span><span>${esc(next[0].title)}</span></div><div><span class="mute">Дата</span><span>${esc(b?.game)||'ще не призначена'}</span></div>${next[0].time?`<div><span class="mute">Старт</span><b>${esc(next[0].time)} за Києвом</b></div>`:''}</div>`:''}
       ${isOrg()?`<button class="btn" data-go-admin>Відкрити керування іграми</button>`:''}</div></div>
       ${renderSeasonOverview()}</div>`;
     stdBind();return;
@@ -771,7 +771,7 @@ function renderGame(){
       <div><div class="label" style="margin-bottom:8px">Стартовий кластер · можна перемикати під час гри</div>${clBtns}</div>
       <p class="note">Гра — <b>${C.qPerGame} питань</b>, ${C.quota.e} EASY, ${C.quota.m} MEDIUM і ${C.quota.h} HARD, порядок обираєте самі: ${Math.ceil(C.qPerGame/C.qPerRound)} раундів по ${C.qPerRound}. Максимум — <b>${fmt(maxGame(C))} балів</b>. Час на питання: <b>EASY ${fmtT(C.qTimeE)}, MEDIUM ${fmtT(C.qTimeM)}, HARD ${fmtT(C.qTimeH)}</b>; якщо не встигли, питання зараховується без балів (0) і обриває серію. Помилки в MEDIUM і HARD знімають бали.</p>
       ${pool.length?'':`<div class="warnbox">Для цього блоку ще немає питань.</div>`}
-      <button class="btn pri" id="go" ${pool.length?'':'disabled'} style="width:100%;padding:16px;font-size:18px;font-weight:700">▶ Почати — з’являться питання</button>
+      <button class="btn pri" id="go" ${pool.length?'':'disabled'} style="width:100%;padding:16px;font-size:18px;font-weight:700">▶ Почати раунд — з’являться питання</button>
     </div>`;
   }else if(G.state==='play'){
     const q=G.q,fb=G.fb;
@@ -1074,17 +1074,17 @@ function adminGames(){
       <div class="row">${isLive(g)?`<button class="btn sm" data-ext="${g.id}">+15 хв</button><button class="btn sm pri" data-stopg="${g.id}">Завершити</button>`:
         g.status==='planned'?`<button class="btn sm pri" data-startg="${g.id}">Почати зараз</button>`:`<button class="btn sm" data-reopen="${g.id}">Відкрити знову</button>`}
       <button class="btn sm" data-codes="${g.id}" aria-pressed="${codesGid===g.id}">Коди${g.hashes?' ✓':''}</button><button class="btn sm del" data-delg="${g.id}">Видалити</button></div></div>`}).join(''):'<p class="note">Ігор ще немає. Створіть першу праворуч.</p>'}</div>
-    <div class="panel"><h2>Новий раунд</h2>
+    <div class="panel"><h2>Нова гра</h2>
      <label class="label" for="gBlock">Блок</label><select id="gBlock">${s.blocks.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
      <label class="label" for="gTitle">Назва гри</label><input type="text" id="gTitle" placeholder="напр. Гра 1 · CCTV">
      <label class="label" for="gDur">Тривалість слоту, хв</label><input type="number" id="gDur" value="120" min="5" step="5">
-     <button class="btn pri" id="addGame">Створити раунд</button>
+     <button class="btn pri" id="addGame">Створити гру</button>
      <p class="note">Гру створюють заздалегідь, а запускають кнопкою «Почати зараз» на початку слоту. Тоді у всіх учасників з’являються питання, а через задану кількість хвилин гра закривається сама. Для фіналу питання беруться з усіх блоків сезону.</p></div></div>${codesGid&&S.games[codesGid]?codesPanel(codesGid):''}`;
 }
 let codesGid=null;
 function letterFor(g,t,code){const link=season()?.link||(location.origin+location.pathname);
   return{subject:`Hikvision Battle · ${g.title} · код команди «${t.name}»`,
-  body:`Вітаємо, капітане!\n\nКод вашої команди «${t.name}» для раунду «${g.title}»:\n\n${code}\n\n${g.time?`Старт: ${(blockOf(g)||{}).game||''} о ${g.time} за Києвом.\n\n`:''}1. Відкрийте сторінку гри${link?': '+link:''}\n2. Введіть код у полі «Код із листа» і натисніть «Увійти».\n3. Дочекайтеся старту о ${g.time||'призначений час'} і натисніть «▶ Почати».\n\nКод діє лише для цього раунду і лише на одному пристрої. Не пересилайте його.\n\nУспіхів!\nViatec Academy`}}
+  body:`Вітаємо, капітане!\n\nКод вашої команди «${t.name}» для гри «${g.title}»:\n\n${code}\n\n${g.time?`Старт: ${(blockOf(g)||{}).game||''} о ${g.time} за Києвом.\n\n`:''}1. Відкрийте сторінку гри${link?': '+link:''}\n2. Введіть код у полі «Код із листа» і натисніть «Увійти».\n3. Дочекайтеся старту о ${g.time||'призначений час'} і натисніть «▶ Почати раунд».\n\nКод діє лише для цієї гри і лише на одному пристрої. Не пересилайте його.\n\nУспіхів!\nViatec Academy`}}
 function codesPanel(gid){
   const g=S.games[gid],teams=season().teams.filter(t=>!g.participants||g.participants.includes(t.id)),codes=(S.secret[gid]||{}).codes||{},own=claimOwners(gid);
   if(!g.hashes)return`<div class="panel" style="margin-top:18px"><div class="row sp"><h2>Коди · ${esc(g.title)}</h2></div>
@@ -1113,7 +1113,7 @@ async function genCodes(gid){const P=S.games[gid]?.participants,teams=season().t
   await write('secret/'+gid,{codes});await write('games/'+gid,Object.assign({},S.games[gid],{hashes}));return codes}
 function bindGames(){
   const add=$('#addGame');if(!add)return;
-  add.onclick=()=>{const b=season().blocks.find(x=>x.id===$('#gBlock').value);const title=$('#gTitle').value.trim()||('Раунд · '+b.name);
+  add.onclick=()=>{const b=season().blocks.find(x=>x.id===$('#gBlock').value);const title=$('#gTitle').value.trim()||('Гра · '+b.name);
     write('games/'+nid('g'),{sid:S.cfg.activeSeason,blockId:b.id,title,final:!!b.final,status:'planned',durationMin:Math.max(5,+$('#gDur').value||120),created:Date.now(),order:seasonGames().length+1})};
   const upd=(id,patch)=>write('games/'+id,Object.assign({},S.games[id],patch));
   $$('[data-startg]').forEach(b=>b.onclick=()=>{const g=S.games[b.dataset.startg],now=vnow();upd(b.dataset.startg,{status:'live',startedAt:now,endsAt:now+g.durationMin*60000})});
@@ -1307,7 +1307,7 @@ function renderBoard(){
   const R=compute([g.id]),live=isLive(g);
   if(board.gid!==g.id||!$('#bRows')){
     board.gid=g.id;board.prev={};board.moves={};board.seen=new Set();
-    el.innerHTML=`<div class="bhead"><div><div class="label">Табло раунду</div><h2 class="btitle" id="bTitle"></h2></div><div class="bclock mono" id="bClock"></div></div>
+    el.innerHTML=`<div class="bhead"><div><div class="label">Табло гри</div><h2 class="btitle" id="bTitle"></h2></div><div class="bclock mono" id="bClock"></div></div>
       <div id="bWin"></div>
       <div class="grid g-board"><div class="panel"><div class="row sp"><h3>Команди</h3><span class="label" id="bTarget"></span></div><div id="bRows" class="brows"></div></div>
       <div class="grid" style="align-content:start"><div class="panel"><h3>Стрічка відповідей</h3><div id="bFeed"></div></div><div class="panel"><h3>Лідери за HARD</h3><div id="bTop" class="lines"></div></div></div></div>
@@ -1420,7 +1420,7 @@ function renderDemoBar(){const el=$('#demoBar');$('#demoBtn').hidden=!!DEMO||!(R
   const live=seasonGames().some(isLive);
   el.innerHTML=`<div class="row" style="gap:8px 14px"><span class="chip" style="background:var(--accent);border-color:var(--accent);color:#fff">ДЕМО</span><span>${DEMO.guest?'Пробна гра: ви граєте проти 10 команд-ботів на тренувальних питаннях.':'Симуляція: 10 команд грають наживо.'}${DEMO.code&&!DEMO.guest?` Код для гостей (вхід у вигляді команди): <b class="mono" style="letter-spacing:.12em">${DEMO.code}</b>`:''} Справжні дані не змінюються.</span></div>
    <div class="row" style="gap:6px">${[[0,'Пауза'],[1,'×1'],[5,'×5'],[20,'×20']].map(([v,l])=>`<button class="btn sm" data-spd="${v}" aria-pressed="${DEMO.speed===v}" style="${DEMO.speed===v?'border-color:var(--fg)':''}">${l}</button>`).join('')}
-   ${live?`<button class="btn sm" id="dmEnd">Завершити раунд</button>`:''}${seasonGames().some(isLive)?`<button class="btn sm pri" id="dmPlay">▶ Зіграти за команду</button>`:''}${seasonGames().some(g=>g.superfinal)?'':`<button class="btn sm" id="dmSf">${gemIcon('m',14)} Показати суперфінал</button>`}<button class="btn sm" id="dmRestart">Почати знову</button><button class="btn sm pri" id="dmExit">Вийти з демо</button></div>`;
+   ${live?`<button class="btn sm" id="dmEnd">Завершити гру</button>`:''}${seasonGames().some(isLive)?`<button class="btn sm pri" id="dmPlay">▶ Зіграти за команду</button>`:''}${seasonGames().some(g=>g.superfinal)?'':`<button class="btn sm" id="dmSf">${gemIcon('m',14)} Показати суперфінал</button>`}<button class="btn sm" id="dmRestart">Почати знову</button><button class="btn sm pri" id="dmExit">Вийти з демо</button></div>`;
   $$('[data-spd]').forEach(b=>b.onclick=()=>{DEMO.speed=+b.dataset.spd;renderDemoBar()});
   const e=$('#dmEnd');if(e)e.onclick=()=>{seasonGames().filter(isLive).forEach(g=>{S.games[g.id]=Object.assign({},S.games[g.id],{status:'closed',endsAt:vnow()})});renderAll();showTab('board')};
   $('#dmRestart').onclick=()=>{const g=DEMO&&DEMO.guest;exitDemo();startDemo();if(g&&DEMO){DEMO.guest=true;setTimeout(()=>{if(DEMO)demoPlay()},400)}};
@@ -1476,10 +1476,10 @@ function renderControl(el){
   el.innerHTML=`<div class="grid g2">
    <div class="grid" style="align-content:start"><div class="panel"><div class="row sp"><span class="label">Пульт · гра № ${no} з ${gs.length}</span>${statusChip(cur)}</div>
      <h2 style="font-size:26px;font-weight:800">${esc(cur.title)}</h2>
-     ${on?`<div class="row sp"><div><div class="label">До кінця гри</div><div class="big" id="ctlClock">${mmss(Math.max(0,(cur.endsAt-vnow())/1000))}</div></div><div class="row"><button class="btn" id="ctlExt">+15 хв</button><button class="btn pri" id="ctlStop">Завершити раунд</button></div></div>`
+     ${on?`<div class="row sp"><div><div class="label">До кінця гри</div><div class="big" id="ctlClock">${mmss(Math.max(0,(cur.endsAt-vnow())/1000))}</div></div><div class="row"><button class="btn" id="ctlExt">+15 хв</button><button class="btn pri" id="ctlStop">Завершити гру</button></div></div>`
      :`<div class="lines"><div><span class="mute">Тривалість слоту</span><span>${cur.durationMin} хв</span></div><div><span class="mute">Дата</span><span>${esc(blockOf(cur)?.game)||'не призначена'}</span></div><div><span class="mute">Команд у лобі</span><span>${inN} з ${tl.length}</span></div></div>
        ${cur.hashes?'':`<div class="warnbox">Коди для цієї гри ще не створено. Без них команди не зможуть увійти.</div>`}
-       <div class="row">${cur.hashes?'':`<button class="btn" id="ctlGen">Створити коди</button>`}<button class="btn pri" id="ctlStart">Почати раунд зараз</button></div>`}
+       <div class="row">${cur.hashes?'':`<button class="btn" id="ctlGen">Створити коди</button>`}<button class="btn pri" id="ctlStart">Почати гру зараз</button></div>`}
      <div class="row"><button class="btn" id="ctlCodes">Коди й листи капітанам</button><button class="btn" data-tabgo="board">Табло на весь екран</button></div></div>
     <div class="panel"><div class="row sp"><h3>Команди</h3><span class="chip ${inN===tl.length?'ok':''}">увійшли ${inN} з ${tl.length}</span></div><div class="allt">${rows}</div></div></div>
    ${renderSeasonOverview()}</div>`;
@@ -1771,7 +1771,7 @@ function initOffline(){initLocal();REAL.isOwner=false;REAL.offline=true;renderAl
 
   /* ---- announcer voice: processed files in voice/, browser speech as fallback ---- */
   const VOICE={round1:'Раунд перший! Бій!',round2:'Раунд другий! Бій!',round3:'Раунд третій! Бій!',round4:'Раунд четвертий! Бій!',round5:'Раунд п’ятий! Бій!',
-    finish:'Добий!',diamond:'Діамант!',ruby:'Рубін!',crush:'Нищівно!',perfect:'Ідеально!',lastmin:'Остання хвилина!',superfinal:'Суперфінал!',victory:'Перемога!',gameover:'Раунд завершено!',leader:'Новий лідер!',start:'Раунд починається! Бій!'};
+    finish:'Добий!',diamond:'Діамант!',ruby:'Рубін!',crush:'Нищівно!',perfect:'Ідеально!',lastmin:'Остання хвилина!',superfinal:'Суперфінал!',victory:'Перемога!',gameover:'Гру завершено!',leader:'Новий лідер!',start:'Гра починається! Бій!'};
   const COOL={leader:20,diamond:3,ruby:3,crush:4},said={};
   const buf={},miss={};let speaking=0;
   async function load(k){if(buf[k]||miss[k])return buf[k];try{const r=await fetch('voice/'+k+'.mp3');if(!r.ok)throw 0;buf[k]=await ctx.decodeAudioData(await r.arrayBuffer())}catch(e){miss[k]=1}return buf[k]}
