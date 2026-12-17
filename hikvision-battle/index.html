@@ -1065,6 +1065,7 @@ function bindSeason(){
     write('seasons/'+S.cfg.activeSeason,clone(draft)).then(ok=>ok!==false&&toast('Сезон збережено.'))};
 }
 /* --- games --- */
+let editGid=null;
 function adminGames(){
   const s=season();if(!s)return`<div class="empty">Спершу створіть сезон.</div>`;
   const gs=seasonGames();
@@ -1073,7 +1074,12 @@ function adminGames(){
       <div class="note">${esc(b?.name||'блок видалено')} · ${g.durationMin} хв · дата: ${esc(b?.game)||'не призначена'}${g.startedAt?` · ${new Date(g.startedAt).toLocaleDateString('uk-UA')} ${hhmm(g.startedAt)}–${hhmm(g.endsAt)}`:''} · команд: ${R.ts.filter(t=>t.s.n).length}</div></div>
       <div class="row">${isLive(g)?`<button class="btn sm" data-ext="${g.id}">+15 хв</button><button class="btn sm pri" data-stopg="${g.id}">Завершити</button>`:
         g.status==='planned'?`<button class="btn sm pri" data-startg="${g.id}">Почати зараз</button>`:`<button class="btn sm" data-reopen="${g.id}">Відкрити знову</button>`}
-      <button class="btn sm" data-codes="${g.id}" aria-pressed="${codesGid===g.id}">Коди${g.hashes?' ✓':''}</button><button class="btn sm del" data-delg="${g.id}">Видалити</button></div></div>`}).join(''):'<p class="note">Ігор ще немає. Створіть першу праворуч.</p>'}</div>
+      <button class="btn sm" data-codes="${g.id}" aria-pressed="${codesGid===g.id}">Коди${g.hashes?' ✓':''}</button><button class="btn sm" data-editg="${g.id}" aria-pressed="${editGid===g.id}">Редагувати</button><button class="btn sm del" data-delg="${g.id}">Видалити</button></div></div>${editGid===g.id?`<div class="gedit" style="display:grid;grid-template-columns:minmax(0,1fr) 90px 120px;gap:8px;align-items:end;padding:4px 0 14px;border-bottom:1px solid var(--line)">
+      <div style="grid-column:1/-1"><label class="label" for="geTitle">Назва гри</label><input type="text" id="geTitle" value="${esc(g.title)}"></div>
+      <div><label class="label" for="geBlock">Блок</label><select id="geBlock" ${g.status!=='planned'?'disabled':''}>${s.blocks.map(x=>`<option value="${x.id}" ${x.id===g.blockId?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+      <div><label class="label" for="geDur">Слот, хв</label><input type="number" id="geDur" value="${g.durationMin}" min="5" step="5"></div>
+      <div><label class="label" for="geTime">Старт</label><input type="time" id="geTime" value="${esc(g.time||'')}"></div>
+      <div class="row" style="grid-column:1/-1"><button class="btn sm pri" id="geSave">Зберегти</button><button class="btn sm" id="geCancel">Скасувати</button></div></div>`:''}`}).join(''):'<p class="note">Ігор ще немає. Створіть першу праворуч.</p>'}</div>
     <div class="panel"><h2>Нова гра</h2>
      <label class="label" for="gBlock">Блок</label><select id="gBlock">${s.blocks.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select>
      <label class="label" for="gTitle">Назва гри</label><input type="text" id="gTitle" placeholder="напр. Гра 1 · CCTV">
@@ -1120,6 +1126,9 @@ function bindGames(){
   $$('[data-stopg]').forEach(b=>b.onclick=()=>upd(b.dataset.stopg,{status:'closed',endsAt:vnow()}));
   $$('[data-ext]').forEach(b=>b.onclick=()=>upd(b.dataset.ext,{endsAt:S.games[b.dataset.ext].endsAt+15*60000}));
   $$('[data-reopen]').forEach(b=>b.onclick=()=>{const now=vnow();upd(b.dataset.reopen,{status:'live',endsAt:now+15*60000,startedAt:S.games[b.dataset.reopen].startedAt||now})});
+  $$('[data-editg]').forEach(b=>b.onclick=()=>{editGid=editGid===b.dataset.editg?null:b.dataset.editg;renderAdmin()});
+  if($('#geSave')){$('#geCancel').onclick=()=>{editGid=null;renderAdmin()};$('#geSave').onclick=()=>{const g=S.games[editGid];if(!g)return;const t=$('#geTitle').value.trim(),d=Math.max(5,+$('#geDur').value||g.durationMin),ch={title:t||g.title,durationMin:d,time:$('#geTime').value||''};
+    if(g.status==='planned')ch.blockId=$('#geBlock').value;if(isLive(g)&&d!==g.durationMin)ch.endsAt=g.startedAt+d*60000;upd(editGid,ch);editGid=null;toast('Гру збережено.')}}
   $$('[data-delg]').forEach(b=>b.onclick=()=>{if(!b.dataset.c){b.dataset.c=1;b.textContent='Точно? Ще раз';return}write('games/'+b.dataset.delg,null)});
   $$('[data-codes]').forEach(b=>b.onclick=()=>{codesGid=codesGid===b.dataset.codes?null:b.dataset.codes;renderAdmin()});
   if(!codesGid||!S.games[codesGid])return;
